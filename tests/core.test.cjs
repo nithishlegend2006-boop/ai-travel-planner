@@ -1,0 +1,8 @@
+const test=require('node:test');const assert=require('node:assert/strict');const core=require('../lib/travel-core.cjs');
+const base={destination:'Goa',budget:25001,currency:'INR',days:3,travelers:2,startDate:'2027-01-15',interests:['Nature','Food']};
+test('demo itinerary has requested number of days, restaurants and exact budget',()=>{const p=core.demo(base);assert.equal(p.days.length,3);assert.equal(p.source,'demo');assert.equal(p.destination,'Goa, India');assert.ok(p.restaurants.length);assert.equal(p.budget.reduce((s,x)=>s+x.amount,0),25001);assert.ok(p.days.every((d,i)=>d.day===i+1&&d.activities.length===3));});
+test('unknown destinations are clearly generic templates',()=>{const p=core.demo({...base,destination:'Unknown city',days:10});assert.equal(p.source,'template');assert.equal(p.days.length,10);assert.match(p.summary,/generic suggestions/);});
+test('validation rejects invalid input',()=>{for(const x of [{budget:0},{budget:1.2},{days:11},{travelers:0},{currency:'ABC'},{destination:' '},{startDate:'2027-02-30'}])assert.throws(()=>core.clean({...base,...x}));});
+test('preferences and currency are normalized',()=>{const x=core.clean({...base,interests:['Food','Food','Unknown'],days:'4',budget:'1000'});assert.deepEqual(x.interests,['Food']);assert.equal(x.days,4);assert.equal(x.budget,1000);});
+test('map links encode user input',()=>{const u=new URL(core.mapsUrl('A & B','Goa'));assert.equal(u.hostname,'www.google.com');assert.equal(u.searchParams.get('query'),'A & B, Goa');});
+test('all curated destinations generate a plan',()=>{for(const destination of Object.keys(core.catalog)){const p=core.demo({...base,destination,days:10});assert.equal(p.source,'demo');assert.equal(p.days.length,10);assert.ok(p.places.length>=6);}});
